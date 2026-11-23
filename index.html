@@ -1035,14 +1035,13 @@ var API = (function(){
   function fmcCombine(d){
     var F={},M={},order=[],X=d.fmc||{},flagC=X.flagCents||15,maxJ=X.maxJuice||-130,now=Date.now();
     (d.tonight||[]).forEach(function(v){var L=v.lists||[];if(v.outcome==='VOID'||v.outcome==='DNP'||!v.key)return;
-      if(v.tipIso&&new Date(v.tipIso).getTime()<=now)return;
       if(L.indexOf('FORMT')!==-1){if(!F[v.key]&&!M[v.key])order.push(v.key);F[v.key]=v;}
       if(L.indexOf('FORMAMT')!==-1&&v.morningView){if(!F[v.key]&&!M[v.key])order.push(v.key);M[v.key]=v;}});
     var out=order.map(function(k){var f=F[k],m=M[k],b=f||m,o={};for(var q in b)o[q]=b[q];
-      var cur=b.nowOdds!=null?b.nowOdds:b.odds,mo=m?(m.firstOdds!=null?m.firstOdds:m.odds):null,flag='';
+      var st=!!(b.tipIso&&new Date(b.tipIso).getTime()<=now),cur=st?(f?f.odds:(m.lockOdds!=null?m.lockOdds:(m.firstOdds!=null?m.firstOdds:m.odds))):(b.nowOdds!=null?b.nowOdds:b.odds),mo=m?(m.firstOdds!=null?m.firstOdds:m.odds):null,flag='';
       if(m&&mo!=null&&cur!=null){var worse=fmcCents(mo)-fmcCents(cur);if(worse>=flagC)flag='PRICE MOVED '+worse+'¢';else if(cur<maxJ)flag='PAST '+maxJ;}
       o.fmTag=f&&m?'BOTH':m?'MORNING':'FORM';o.fmFlag=flag;o.stake=o.fmTag==='BOTH'?(flag?1:2):o.fmTag==='MORNING'?(flag?0:1):1;
-      o.morningOdds=mo;o.odds=cur;o.line=b.nowLine!=null?b.nowLine:b.line;o.book=b.nowBook||b.book;o.formPending=!!(f&&!f.locked);o.locksAt=f&&!f.locked?f.locksAt:'';
+      o.morningOdds=mo;o.odds=cur;o.line=st?(f?f.line:(m.lockLine!=null?m.lockLine:m.line)):(b.nowLine!=null?b.nowLine:b.line);o.book=st?b.book:(b.nowBook||b.book);o.formPending=!!(f&&!f.locked)&&!st;o.locksAt=o.formPending?f.locksAt:'';o.early=st;
       return o;});
     var ft={};out.forEach(function(o){if(o.fmTag==='FORM'&&o.team)ft[o.team]=1;});
     out.forEach(function(o){if(o.fmTag==='MORNING'&&o.team&&ft[o.team]){o.teamDrop=true;o.stake=0;}});
@@ -1159,6 +1158,8 @@ var API = (function(){
     if(one.length)h+='<section class="sec fmsec"><div class="sech"><h2>One list · 1 unit</h2><span>Tagged with the list it came from</span></div>'+fmcGrid(one)+'</section>';
     if(skipped.length)h+='<section class="sec fmsec"><div class="sech"><h2>Skipped · price moved</h2><span>Morning price got '+(X.flagCents||15)+'¢+ worse or passed '+odds(X.maxJuice||-130)+'. Tracked so we know if skipping helps.</span></div>'+fmcGrid(skipped)+'</section>';
     if(tdrop.length)h+='<section class="sec fmsec"><div class="sech"><h2>Same team, not bet</h2><span>One player per team: the Form SIX pick keeps the team. Tracked so we know if the rule helps.</span></div>'+fmcGrid(tdrop)+'</section>';
+    var preTip=after.filter(function(p){if(!p.tipIso)return false;var t=new Date(p.tipIso);return t.getHours()<hr&&(!p.date||p.date===d.today);});after=after.filter(function(p){return preTip.indexOf(p)===-1;});
+    if(preTip.length)h+='<section class="sec fmsec"><div class="sech"><h2>Tipped before '+hrTxt+' · '+preTip.length+'</h2><span>Early games: priced at their lock. From tomorrow these go on the '+hrTxt+' card automatically.</span></div>'+fmcGrid(preTip)+'</section>';
     if(after.length)h+='<section class="sec"><details class="fold box"><summary class="foldh"><h3>Added after '+hrTxt+' · '+after.length+'</h3><span>Form SIX picks that changed after your card froze. Not in the '+hrTxt+' record.</span></summary>'+fmcGrid(after)+'</details></section>';
     if(dupTeams.length)h+='<div class="fmwarn"><b>Heads up:</b> '+dupTeams.map(function(t){return seenT[t]+' players from '+esc(t);}).join(', ')+' tonight. Check before betting.</div>';
     h+='<p class="foot">F/M SIX Combined: Morning SIX · 1/team and Form SIX · 1/team, one player per team. On both lists = one 2-unit bet; one list = 1 unit. If the lists pick different players from the same team, the Form SIX pick is bet and the Morning SIX pick is tracked under “Same team, not bet.” Morning picks show the morning price; if it has moved '+(X.flagCents||15)+'¢ or more the wrong way (or past '+odds(X.maxJuice||-130)+'), the pick is flagged and skipped. At the first run after '+hrTxt+' CT the card freezes as your bet card and is graded at those prices. Form SIX picks for later games can still change after that; changes show under “Added after '+hrTxt+'.”</p>';
