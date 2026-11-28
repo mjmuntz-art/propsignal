@@ -526,6 +526,7 @@ details.fold[open] .foldh{border-bottom:1px solid var(--line)}
 .card .note{font-size:12.5px;color:var(--ink3);margin:3px 0 10px}
 .top1 .big{font-family:var(--disp);font-weight:800;font-size:42px;line-height:1}
 .top1 .big small{font-size:20px;margin-left:8px}
+.rtest{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr) minmax(0,1fr);gap:10px;align-items:center;padding:10px 0;border-top:1px solid var(--line);font-size:13px}.rtest.hd{border-top:0;padding-top:0;font-size:10.5px;letter-spacing:.06em;text-transform:uppercase;color:var(--ink3)}.rtest .nm{font-weight:600}.rtest .ds{font-size:11.5px;color:var(--ink3);margin-top:2px}.rtest .big{font-size:15px;font-weight:700}.rtest .sub{font-size:11.5px;color:var(--ink3);margin-top:2px}.rtest.base{background:rgba(255,255,255,.03)}
 .split{display:grid;grid-template-columns:88px minmax(0,1fr) 62px 66px;gap:10px;align-items:center;padding:7px 0;border-top:1px solid var(--line);font-size:13px}
 .split:first-of-type{border-top:0}
 .split .lab{font-family:var(--disp);font-weight:700;font-size:16px}
@@ -1394,6 +1395,18 @@ var API = (function(){
       tile('F/M SIX Combined','all picks',g(((Ls.FMC||{}).form||{}).live),((Ls.FMC||{}).form||{}).since||'2026-11-10')+tile('5 PM card','as bet',g((d.fmc||{}).asBet),(d.fmc||{}).since||'')+
       tile('All plays','',g((Ls.ALL||{}).season),'2026-10-28')+tile('Top overs','',g((Ls.OVER||{}).season),'2026-10-28')+tile('Top unders','',g((Ls.UNDER||{}).season),'2026-10-28')+clvTile+'</div></section>';
   }
+  function fmcRuleTests(d){
+    var RT=(d.fmc||{}).rules;if(!RT||!RT.rules||!RT.base)return '';
+    var since=dayLabel(RT.since,{month:'short',day:'numeric'}),B=RT.base;
+    var cell=function(x,ref){if(!x||!x.bets)return '<div><div class="big">—</div><div class="sub">no bets yet</div></div>';
+      var vs=ref&&ref!==x?' · '+(x.units>=ref.units?'<span class="pos">'+units(x.units-ref.units)+' vs card</span>':'<span class="neg">'+units(x.units-ref.units)+' vs card</span>'):'';
+      return '<div><div class="big n '+cls(x.units)+'">'+units(x.units)+'</div><div class="sub n">'+wl(x)+' · '+x.bets+' bet'+(x.bets===1?'':'s')+(x.roi!=null?' · '+(x.roi>=0?'+':'')+Math.round(x.roi*100)+'%':'')+vs+'</div></div>';};
+    var row=function(lab,ds,f,b,base){return '<div class="rtest'+(base?' base':'')+'"><div><div class="nm">'+esc(lab)+'</div><div class="ds">'+esc(ds)+'</div></div>'+cell(f,base?null:B.fwd)+cell(b,base?null:B.back)+'</div>';};
+    return '<section class="sec"><div class="sech"><h2>Rule tests</h2><span>Tracked only. Your bets don\u2019t change. A rule earns its way in if it\u2019s still ahead of the full card at the Dec 15 checkpoint.</span></div><div class="card">'+
+      '<div class="rtest hd"><div>Rule</div><div>Forward · since '+esc(since)+'</div><div>Lookback · Nov 17 on</div></div>'+
+      row('Full card (what you bet)','Every bet on the 5 PM card',B.fwd,B.back,true)+
+      RT.rules.map(function(r){return row(r.label,r.desc,r.fwd,r.back,false);}).join('')+'</div></section>';
+  }
   function fmcRecordBlock(d,R){
     var X=d.fmc||{},S=(R.form&&R.form.live)||R.season||{},AB=X.asBet||{},SK=X.skipped||{},hr=X.hour||17,hrTxt=(hr>12?hr-12:hr)+' PM';
     var t=function(k,v,c,s){return '<div class="ck"><div class="k">'+k+'</div><div class="v n '+(c||'')+'">'+v+'</div><div class="s">'+s+'</div></div>';};
@@ -1420,7 +1433,7 @@ var API = (function(){
     h+=ckptHtml(d);
     var T=E.topRanked||(eras.all||{}).topRanked;
     var topLn=function(p){var o=p.outcome;return '<div class="ln" style="'+tv(p.team)+'">'+tcolHtml(p)+'<div style="min-width:0"><div class="caps nm">'+esc(p.player)+'</div><div class="s">'+esc(pickTxt(p.direction,p.line,p.stat))+' · '+esc(dayLabel(p.date,{month:'short',day:'numeric'}))+(p.actual!=null?' · '+p.actual:'')+'</div></div><span class="ob '+(o==='HIT'?'h':o==='MISS'?'m':o==='PUSH'?'p':'')+'">'+esc(o||'OPEN')+'</span></div>';};
-    if(state.list==='FMC'){T=null;h+=fmcRecordBlock(d,R);}
+    if(state.list==='FMC'){T=null;h+=fmcRecordBlock(d,R)+fmcRuleTests(d);}
     if(T&&isF(state.list)){var xf=T[state.list]||{record:{},days:[]},rf=xf.record||{},df=(xf.days||[]).slice(0,9),df=df.length>=3?df.slice(0,df.length-df.length%3):df,cols=[[],[],[]];df.forEach(function(p,i){cols[i%3].push(p);});
       h+='<section class="sec"><div class="sech"><h2>The #1 '+listName()+' play each day</h2><span class="n">'+wl(rf)+' · <span class="'+cls(rf.units)+'">'+units(rf.units)+'</span></span></div>'+(df.length?'<div class="g3">'+cols.map(function(c){return '<div class="top2">'+c.map(topLn).join('')+'</div>';}).join('')+'</div>':'<div class="top2"><div class="ln"><span></span><div class="s">No graded days yet.</div><span></span></div></div>')+'</section>';T=null;}
     if(T){h+='<section class="sec"><div class="sech"><h2>The #1 play each day</h2><span>Highest-ranked locked play on each list</span></div><div class="g3">'+['ALL','OVER','UNDER'].map(function(L){
