@@ -527,6 +527,7 @@ details.fold[open] .foldh{border-bottom:1px solid var(--line)}
 .top1 .big{font-family:var(--disp);font-weight:800;font-size:42px;line-height:1}
 .top1 .big small{font-size:20px;margin-left:8px}
 .rtest{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr) minmax(0,1fr);gap:10px;align-items:center;padding:10px 0;border-top:1px solid var(--line);font-size:13px}.rtest.hd{border-top:0;padding-top:0;font-size:10.5px;letter-spacing:.06em;text-transform:uppercase;color:var(--ink3)}.rtest .nm{font-weight:600}.rtest .ds{font-size:11.5px;color:var(--ink3);margin-top:2px}.rtest .big{font-size:15px;font-weight:700}.rtest .sub{font-size:11.5px;color:var(--ink3);margin-top:2px}.rtest.base{background:rgba(255,255,255,.03)}
+.wtb{margin:0 0 14px}.wtb .brow{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:12px;align-items:center;padding:11px 12px;border-radius:10px;background:rgba(255,255,255,.04);margin-top:6px;font-size:14px;color:var(--ink);text-decoration:none;border:1px solid transparent}.wtb .brow.best{border-color:#3fbf7f}.wtb .brow .tag{font-size:10px;color:#3fbf7f;font-weight:800;letter-spacing:.06em;margin-left:6px}.wtb .brow .ln{font-size:11.5px;color:var(--ink3);margin-left:6px}.wtb .brow .px{font-weight:800;font-variant-numeric:tabular-nums}.wtb .brow .go{font-size:12px;color:var(--accent,#7aa7ff);font-weight:700;white-space:nowrap}.wtb .note{font-size:11px;color:var(--ink3);margin-top:6px}
 .split{display:grid;grid-template-columns:88px minmax(0,1fr) 62px 66px;gap:10px;align-items:center;padding:7px 0;border-top:1px solid var(--line);font-size:13px}
 .split:first-of-type{border-top:0}
 .split .lab{font-family:var(--disp);font-weight:700;font-size:16px}
@@ -1089,7 +1090,19 @@ var API = (function(){
     if(c.matchup)fl(esc(words(c.matchup))+(c.matchupPct!=null?' '+signed(c.matchupPct*100,0)+'%':'')+' matchup');
     if(c.starter)fl(c.starter==='S'?'Starter':'Bench');
     return f.length?'<div class="fflags">'+f.join('')+'</div>':'';}
-  function faceCard(p,rank){return fmcFace(p,rank);}
+  function wtb(p){
+  var d=state.data||{},B=((d.bookLinks||{})[p.key])||[];
+  var app={DraftKings:'https://sportsbook.draftkings.com/',FanDuel:'https://sportsbook.fanduel.com/',BetMGM:'https://sports.betmgm.com/'};
+  if(!B.length&&p.book)B=[{book:p.book,line:p.line,odds:p.odds,link:'',game:''}];
+  if(!B.length)return '';
+  var same=B.filter(function(b){return b.line===p.line;}),best=same.length?Math.max.apply(null,same.map(function(b){return b.odds;})):null;
+  var stop=' target="_blank" rel="noopener" onclick="event.stopPropagation()"';
+  var rows=B.map(function(b){var url=b.link||b.game||app[b.book]||'',lab=b.link?'Open bet':b.game?'Open game':'Open app',isBest=b.line===p.line&&b.odds===best;
+    return '<a class="brow'+(isBest?' best':'')+'" href="'+esc(url)+'"'+stop+'><span>'+esc(b.book)+(isBest?'<span class="tag">BEST</span>':'')+(b.line!==p.line&&b.line!=null?'<span class="ln">at '+esc(String(b.line))+'</span>':'')+'</span><span class="px">'+esc(odds(b.odds))+'</span><span class="go">'+lab+' \u2197</span></a>';}).join('');
+  rows+='<a class="brow" href="https://pikkit.com/"'+stop+'><span>Pikkit</span><span class="px"></span><span class="go">Open Pikkit \u2197</span></a>';
+  return '<div class="wtb"><div class="sh"><span>Where to bet</span></div>'+rows+'<div class="note">Prices from the last odds pull. Check the book before you bet.</div></div>';
+}
+function faceCard(p,rank){return fmcFace(p,rank);}
   function fmcFace(p,rank){
     var k=pkey(p),open=state.full||state.fmOpen===k,c=p.ctx||{},over=p.direction==='Over',n=String(p.player||'').length,fmc=!!p.fmTag;
     var nmc=n<=14?'':'m',isVoid=p.outcome==='VOID',outNow=!isVoid&&/^(OUT|DOUBTFUL|INACTIVE|SUSPENDED)$/.test(p.status||''),g0=state.live.games[p.espnGameId],isLive=g0&&g0.state==='in';
@@ -1124,7 +1137,7 @@ var API = (function(){
         '<div class="ftm">'+tmoStrip(p)+'</div>'+
         (fmc?'<div class="fwhy">'+fmcWhy(p)+'</div>':'<div class="fmv">'+(typeof moveHtml==='function'?moveHtml(p):'')+'</div>'+keyFlags(p))+
         '<div class="fgo"><button data-fmfull="'+esc(k)+'">'+(state.fmFull===k?'Hide research ▴':'Full research ▾')+'</button></div>'+
-        (state.fmFull===k?'<div class="fdet">'+scout(p)+'<div class="fgl"><div class="sh"><span>Full game log</span></div>'+detail(p)+'</div></div>':'')+'</div>';
+        (state.fmFull===k?'<div class="fdet">'+wtb(p)+scout(p)+'<div class="fgl"><div class="sh"><span>Full game log</span></div>'+detail(p)+'</div></div>':'')+'</div>';
     }
     return h+'</div>';
   }
