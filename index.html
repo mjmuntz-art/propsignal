@@ -528,6 +528,7 @@ details.fold[open] .foldh{border-bottom:1px solid var(--line)}
 .top1 .big small{font-size:20px;margin-left:8px}
 .rtest{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr) minmax(0,1fr);gap:10px;align-items:center;padding:10px 0;border-top:1px solid var(--line);font-size:13px}.rtest.hd{border-top:0;padding-top:0;font-size:10.5px;letter-spacing:.06em;text-transform:uppercase;color:var(--ink3)}.rtest .nm{font-weight:600}.rtest .ds{font-size:11.5px;color:var(--ink3);margin-top:2px}.rtest .big{font-size:15px;font-weight:700}.rtest .sub{font-size:11.5px;color:var(--ink3);margin-top:2px}.rtest.base{background:rgba(255,255,255,.03)}
 .wtb{margin:12px 14px 4px}.wtb .brow{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:12px;align-items:center;padding:11px 12px;border-radius:10px;background:rgba(255,255,255,.04);margin-top:6px;font-size:14px;color:var(--ink);text-decoration:none;border:1px solid transparent}.wtb .brow.best{border-color:#3fbf7f}.wtb .brow .tag{font-size:10px;color:#3fbf7f;font-weight:800;letter-spacing:.06em;margin-left:6px}.wtb .brow .ln{font-size:11.5px;color:var(--ink3);margin-left:6px}.wtb .brow .px{font-weight:800;font-variant-numeric:tabular-nums}.wtb .brow .go{font-size:12px;color:var(--accent,#7aa7ff);font-weight:700;white-space:nowrap}.wtb .note{font-size:11px;color:var(--ink3);margin-top:6px}
+.fst{position:relative}.cks{position:absolute;top:6px;right:6px;display:flex;gap:3px;z-index:3}.cks i{font-style:normal;width:20px;height:20px;border-radius:50%;display:grid;place-items:center;font:900 11px/1 system-ui;box-sizing:border-box}.cks i.s{background:#1f9d5c;color:#fff;box-shadow:0 0 0 2px rgba(8,38,26,.35)}.cks i.l{background:rgba(255,255,255,.88);color:#1f9d5c;border:2px solid #1f9d5c}.cks i.g{background:rgba(20,30,50,.35);color:rgba(255,255,255,.75)}.sgrow{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:12px 14px 0}.pip{display:flex;align-items:center;gap:8px;padding:8px 10px;border-radius:9px;background:rgba(255,255,255,.04);font-size:12.5px;font-weight:600;color:var(--ink);line-height:1.2}.pip i{font-style:normal;flex:0 0 18px;height:18px;border-radius:50%;display:grid;place-items:center;font-size:11px;font-weight:900}.pip.ok i{background:#3fbf7f;color:#08261a}.pip.half i{background:#fff;color:#1f9d5c;border:2px solid #1f9d5c;box-sizing:border-box}.pip.no i{background:rgba(255,255,255,.12);color:var(--ink3)}.pip.no{color:var(--ink3)}.pip small{display:block;font-size:11px;color:var(--ink3);font-weight:600;margin-top:2px}.sgt .rtest{grid-template-columns:minmax(0,1.3fr) minmax(0,1fr) minmax(0,1fr)}
 .split{display:grid;grid-template-columns:88px minmax(0,1fr) 62px 66px;gap:10px;align-items:center;padding:7px 0;border-top:1px solid var(--line);font-size:13px}
 .split:first-of-type{border-top:0}
 .split .lab{font-family:var(--disp);font-weight:700;font-size:16px}
@@ -1102,6 +1103,12 @@ var API = (function(){
   rows+='<a class="brow" href="https://pikkit.com/"'+stop+'><span>Pikkit</span><span class="px"></span><span class="go">Open Pikkit \u2197</span></a>';
   return '<div class="wtb"><div class="sh"><span>Where to bet</span></div>'+rows+'<div class="note">Prices from the last odds pull. Check the book before you bet.</div></div>';
 }
+function sigOf(p){var c=p.ctx||{},t=String(p.minTrend||c.minTrend||'').toUpperCase(),o=p.odds,price=o!=null&&o>=-115,mov=/RISING|FALLING/.test(t),strong=/STRONG/.test(t);
+  return {price:price,mov:mov,strong:strong,t:t,o:o,n:(price?1:0)+(mov?1:0)};}
+function sigChecks(p){var g=sigOf(p);if(g.price&&g.mov)return '<div class="cks"><i class="s">\u2713</i><i class="'+(g.strong?'s':'l')+'">\u2713</i></div>';if(g.n===1)return '<div class="cks"><i class="g">\u2713</i></div>';return '';}
+function sigWhy(p){var g=sigOf(p);
+  return '<div class="sgrow"><div class="pip '+(g.price?'ok':'no')+'"><i>'+(g.price?'\u2713':'\u2013')+'</i><span>Price<small>'+(g.o==null?'no price':esc(odds(g.o)))+' \u00b7 '+(g.price?'\u2212115 or better':'worse than \u2212115')+'</small></span></div>'+
+    '<div class="pip '+(g.mov?(g.strong?'ok':'half'):'no')+'"><i>'+(g.mov?'\u2713':'\u2013')+'</i><span>Minutes<small>'+(g.t?esc(words(g.t)).toLowerCase():'no trend')+'</small></span></div></div>';}
 function faceCard(p,rank){return fmcFace(p,rank);}
   function fmcFace(p,rank){
     var k=pkey(p),open=state.full||state.fmOpen===k,c=p.ctx||{},over=p.direction==='Over',n=String(p.player||'').length,fmc=!!p.fmTag;
@@ -1124,8 +1131,8 @@ function faceCard(p,rank){return fmcFace(p,rank);}
       '<div class="fmd">'+
         '<div class="fwho"><div class="fbd">'+b.join('')+'</div><div class="fnm '+nmc+'">'+esc(p.player)+'</div><div class="fmu">'+esc(p.team||'')+(p.opp?(venueOf(p)==='A'?' @ ':' vs ')+esc(p.opp):'')+(p.tip?' · '+esc(p.tip):'')+'</div></div>'+
         '<div class="fbar"><div class="fpk"><span class="'+(over?'ov':'')+'">'+(over?'OVER':'UNDER')+'</span> '+(p.line==null?'—':p.line)+'<small>'+esc(STAT[p.stat]||p.stat)+'</small></div><div class="fpx">'+esc(odds(p.odds))+'<small>'+esc(p.book||'')+'</small></div></div></div>'+
-      (fmc?'<div class="fst"><div class="a">'+(p.stake?fmcMoney(p.stake):'$0')+'</div><div class="u">'+(p.stake?p.stake+' UNIT'+(p.stake>1?'S':''):'NOT BET')+'</div></div>':
-        '<div class="fst edge"><div class="u">EDGE</div><div class="a">'+(p.edge==null?'—':pts(p.edge))+'</div>'+(p.grade?'<div class="u">'+esc(p.grade)+'</div>':'')+'</div>')+
+      (fmc?'<div class="fst">'+sigChecks(p)+'<div class="a">'+(p.stake?fmcMoney(p.stake):'$0')+'</div><div class="u">'+(p.stake?p.stake+' UNIT'+(p.stake>1?'S':''):'NOT BET')+'</div></div>':
+        '<div class="fst edge">'+sigChecks(p)+'<div class="u">EDGE</div><div class="a">'+(p.edge==null?'—':pts(p.edge))+'</div>'+(p.grade?'<div class="u">'+esc(p.grade)+'</div>':'')+'</div>')+
       '<div class="livebox fl" data-live="'+esc(k)+'">'+liveHtml(p)+'</div>';
     if(open){
       var fm=form(p),proj=p.proj,gap=(proj!=null&&p.line!=null)?(over?proj-p.line:p.line-proj):null;
@@ -1136,7 +1143,7 @@ function faceCard(p,rank){return fmcFace(p,rank);}
         '<div><div class="k">Min</div><div class="v">'+(c.projMin==null?'—':Math.round(c.projMin))+'</div><div class="s">'+esc(words(c.minTrend||'')||'projected').toLowerCase()+'</div></div></div>'+
         '<div class="ftm">'+tmoStrip(p)+'</div>'+
         (fmc?'<div class="fwhy">'+fmcWhy(p)+'</div>':'<div class="fmv">'+(typeof moveHtml==='function'?moveHtml(p):'')+'</div>'+keyFlags(p))+
-        wtb(p)+'<div class="fgo"><button data-fmfull="'+esc(k)+'">'+(state.fmFull===k?'Hide research ▴':'Full research ▾')+'</button></div>'+
+        sigWhy(p)+wtb(p)+'<div class="fgo"><button data-fmfull="'+esc(k)+'">'+(state.fmFull===k?'Hide research ▴':'Full research ▾')+'</button></div>'+
         (state.fmFull===k?'<div class="fdet">'+scout(p)+'<div class="fgl"><div class="sh"><span>Full game log</span></div>'+detail(p)+'</div></div>':'')+'</div>';
     }
     return h+'</div>';
@@ -1408,6 +1415,19 @@ function faceCard(p,rank){return fmcFace(p,rank);}
       tile('F/M SIX Combined','all picks',g(((Ls.FMC||{}).form||{}).live),((Ls.FMC||{}).form||{}).since||'2026-11-10')+tile('5 PM card','as bet',g((d.fmc||{}).asBet),(d.fmc||{}).since||'')+
       tile('All plays','',g((Ls.ALL||{}).season),'2026-10-28')+tile('Top overs','',g((Ls.OVER||{}).season),'2026-10-28')+tile('Top unders','',g((Ls.UNDER||{}).season),'2026-10-28')+clvTile+'</div></section>';
   }
+  function sigRecord(d){
+    var S=d.signals,L=state.list,X=S&&S[L];if(!X||!X.all)return '';
+    var since=dayLabel(S.since,{month:'short',day:'numeric'}),nm={FORMAM:'Morning SIX',FORM:'Form SIX',FMC:'F/M SIX Combined'}[L];
+    var cell=function(x,ref){if(!x||!x.bets)return '<div><div class="big">\u2014</div><div class="sub">no plays yet</div></div>';
+      var vs=ref&&ref!==x&&ref.roi!=null&&x.roi!=null?' \u00b7 <span class="'+(x.roi>=ref.roi?'pos':'neg')+'">'+((x.roi-ref.roi)>=0?'+':'')+Math.round((x.roi-ref.roi)*100)+' pts vs all</span>':'';
+      return '<div><div class="big n '+cls(x.units)+'">'+units(x.units)+'</div><div class="sub n">'+wl(x)+' \u00b7 '+x.bets+' play'+(x.bets===1?'':'s')+(x.roi!=null?' \u00b7 '+(x.roi>=0?'+':'')+Math.round(x.roi*100)+'%':'')+vs+'</div></div>';};
+    var row=function(lab,ds,k,base){return '<div class="rtest'+(base?' base':'')+'"><div><div class="nm">'+lab+'</div><div class="ds">'+esc(ds)+'</div></div>'+cell(X[k].fwd,base?null:X.all.fwd)+cell(X[k].back,base?null:X.all.back)+'</div>';};
+    return '<section class="sec sgt"><div class="sech"><h2>Signal checks</h2><span>Every play stays on the list. The checks show which plays passed the price and minutes signals.</span></div><div class="card">'+
+      '<div class="rtest hd"><div>'+esc(nm)+'</div><div>Since '+esc(since)+'</div><div>All logged</div></div>'+
+      row('Every play','The full list','all',true)+
+      row('<span style="color:#3fbf7f">\u2713\u2713</span> Both signals','Price \u2212115 or better + minutes moving','both',false)+
+      row('<span style="color:#3fbf7f">\u2713\u2713</span> Solid','Both, with a strong minutes trend','solid',false)+'</div></section>';
+  }
   function fmcRuleTests(d){
     var RT=(d.fmc||{}).rules;if(!RT||!RT.rules||!RT.base)return '';
     var since=dayLabel(RT.since,{month:'short',day:'numeric'}),B=RT.base;
@@ -1446,7 +1466,8 @@ function faceCard(p,rank){return fmcFace(p,rank);}
     h+=ckptHtml(d);
     var T=E.topRanked||(eras.all||{}).topRanked;
     var topLn=function(p){var o=p.outcome;return '<div class="ln" style="'+tv(p.team)+'">'+tcolHtml(p)+'<div style="min-width:0"><div class="caps nm">'+esc(p.player)+'</div><div class="s">'+esc(pickTxt(p.direction,p.line,p.stat))+' · '+esc(dayLabel(p.date,{month:'short',day:'numeric'}))+(p.actual!=null?' · '+p.actual:'')+'</div></div><span class="ob '+(o==='HIT'?'h':o==='MISS'?'m':o==='PUSH'?'p':'')+'">'+esc(o||'OPEN')+'</span></div>';};
-    if(state.list==='FMC'){T=null;h+=fmcRecordBlock(d,R)+fmcRuleTests(d);}
+    if(state.list==='FMC'){T=null;h+=fmcRecordBlock(d,R)+sigRecord(d)+fmcRuleTests(d);}
+    else if(state.list==='FORMAM'||state.list==='FORM')h+=sigRecord(d);
     if(T&&isF(state.list)){var xf=T[state.list]||{record:{},days:[]},rf=xf.record||{},df=(xf.days||[]).slice(0,9),df=df.length>=3?df.slice(0,df.length-df.length%3):df,cols=[[],[],[]];df.forEach(function(p,i){cols[i%3].push(p);});
       h+='<section class="sec"><div class="sech"><h2>The #1 '+listName()+' play each day</h2><span class="n">'+wl(rf)+' · <span class="'+cls(rf.units)+'">'+units(rf.units)+'</span></span></div>'+(df.length?'<div class="g3">'+cols.map(function(c){return '<div class="top2">'+c.map(topLn).join('')+'</div>';}).join('')+'</div>':'<div class="top2"><div class="ln"><span></span><div class="s">No graded days yet.</div><span></span></div></div>')+'</section>';T=null;}
     if(T){h+='<section class="sec"><div class="sech"><h2>The #1 play each day</h2><span>Highest-ranked locked play on each list</span></div><div class="g3">'+['ALL','OVER','UNDER'].map(function(L){
